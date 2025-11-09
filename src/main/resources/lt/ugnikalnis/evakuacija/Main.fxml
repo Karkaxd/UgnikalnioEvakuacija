@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Rectangle?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" xmlns="http://javafx.com/javafx/25" fx:controller="lt.ugnikalnis.evakuacija.ui.MainController">
+
+    <center>
+        <GridPane fx:id="mapGrid" hgap="2" vgap="2">
+            <padding>
+                <Insets bottom="10" left="10" right="10" top="10" />
+            </padding>
+        </GridPane>
+    </center>
+    <right>
+        <VBox alignment="TOP_LEFT" spacing="6">
+            <padding>
+                <Insets bottom="10" left="10" right="20" top="20" />
+            </padding>
+
+            <HBox alignment="CENTER_LEFT" spacing="5">
+                <Rectangle fill="beige" height="20" stroke="black" width="20" />
+                <Label text="House (Resident start)" />
+            </HBox>
+
+            <HBox alignment="CENTER_LEFT" spacing="5">
+                <Rectangle fill="lightgreen" height="20" stroke="black" width="20" />
+                <Label text="Safe Zone" />
+            </HBox>
+
+            <HBox alignment="CENTER_LEFT" spacing="5">
+                <Rectangle fill="red" height="20" stroke="black" width="20" />
+                <Label text="Lava" />
+            </HBox>
+
+            <HBox alignment="CENTER_LEFT" spacing="5">
+                <Rectangle fill="orange" height="20" stroke="black" width="20" />
+                <Label text="Barricade (blocks lava)" />
+            </HBox>
+
+            <HBox alignment="CENTER_LEFT" spacing="5">
+                <Rectangle fill="lightgray" height="20" stroke="black" width="20" />
+                <Label text="Road" />
+            </HBox>
+
+            <HBox alignment="CENTER_LEFT" spacing="5">
+                <Rectangle fill="lightblue" height="20" stroke="black" width="20" />
+                <Label text="Slow citizen" />
+            </HBox>
+
+            <HBox alignment="CENTER_LEFT" spacing="5">
+                <Rectangle fill="darkblue" height="20" stroke="black" width="20" />
+                <Label text="Fast citizen" />
+            </HBox>
+        </VBox>
+    </right>
+
+    <bottom>
+        <VBox alignment="CENTER" spacing="5">
+            <HBox alignment="CENTER" spacing="10">
+                <padding>
+                    <Insets bottom="5" left="10" right="10" top="10" />
+                </padding>
+                <Button fx:id="btnRestart" text="New Map" />
+                <Button fx:id="btnNextStep" text="Next Step" />
+            </HBox>
+
+            <Label fx:id="lblStatus" text="Išgelbėti: 0 | Žuvo: 0 | Liko: 0" />
+        </VBox>
+    </bottom>
+
+</BorderPane>
