@@ -31,15 +31,7 @@ public class MapGrid {
         return x >= 0 && y >= 0 && x < width && y < height;
     }
 
-    public void print() {
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++)
-                System.out.print(grid[y][x].getSymbol() + " ");
-            System.out.println();
-        }
-    }
-
-    // Geters
+    // Getters
     public int getWidth() { return width; }
     public int getHeight() { return height; }
 }

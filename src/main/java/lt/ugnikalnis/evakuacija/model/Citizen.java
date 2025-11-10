@@ -1,10 +1,9 @@
 package lt.ugnikalnis.evakuacija.model;
 
 
-
-
-//  Paveldejimas – Citizen paveldi is abstrakcios klases "Entity"
 public class Citizen extends Entity {
+
+
     //State pattern – gyventojas keicia elgesi priklausomai nuo busenos (ALIVE, DEAD, SAVED)
     public enum State { ALIVE, DEAD, SAVED }
 
@@ -14,7 +13,7 @@ public class Citizen extends Entity {
     private String type; // "Lėtas" arba "Greitas"
 
     public Citizen(Position startPosition, int speed, String type) {
-        super(startPosition); // paveldetas position is Entity
+        super(startPosition);
         this.state = State.ALIVE;
         this.speed = speed;
         this.type = type;
@@ -23,11 +22,9 @@ public class Citizen extends Entity {
     public boolean isAlive() {
         return state == State.ALIVE;
     }
-
     public boolean isDead() {
         return state == State.DEAD;
     }
-
     public boolean isSaved() {
         return state == State.SAVED;
     }
@@ -44,9 +41,6 @@ public class Citizen extends Entity {
         return speed;
     }
 
-    public String getType() {
-        return type;
-    }
 
     public void move(int newX, int newY) {
         if (isAlive()) {

@@ -36,7 +36,7 @@ public class PlayerActionHandler {
 
     private void placeBarricadeIfPossible(Tile tile, int x, int y) {
         if (remainingBarricades <= 0) {
-            showInfo("Nėra barikadų", "Tu jau panaudojai visas barikadas.");
+            showInfo("Nera barikadu", "Tu jau panaudojai visas barikadas.");
             return;
         }
         map.changeType(x, y, TileType.BARRICADE);
@@ -46,7 +46,7 @@ public class PlayerActionHandler {
 
     private void removePlayerBarricade(Tile tile, int x, int y) {
         if (!tile.isPlayerPlaced()) {
-            showInfo("Negalima", "Negali pašalinti fiksuotos (sistemos) barikados!");
+            showInfo("Negalima", "Negali pasalinti senos barikados!");
             return;
         }
         map.changeType(x, y, TileType.ROAD);

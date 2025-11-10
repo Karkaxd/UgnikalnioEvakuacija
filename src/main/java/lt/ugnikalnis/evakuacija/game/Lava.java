@@ -12,13 +12,13 @@ import java.util.List;
 //Atskirta atsakomybe – Lava klase yra tik plitimo logika (SRP principas)
 
 
-//clean code – logika padalinta i mazus metodus: spreadStep(), spreadTo(), showInfo()...
 public class Lava {
 
     private final MapGrid map;
     private final List<Position> initialSources = new ArrayList<>();
 
     public Lava(MapGrid map) {
+
         this.map = map;
     }
 

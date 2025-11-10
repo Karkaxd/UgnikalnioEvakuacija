@@ -2,8 +2,6 @@ package lt.ugnikalnis.evakuacija.model;
 
 
 
-//Inkapsuliuotas objektas – apraso vieną langeli su busena ir tipu
-
 public class Tile {
     private final Position position;
     private TileType type;
@@ -23,14 +21,10 @@ public class Tile {
 
     public void setType(TileType newType) {
         this.type = newType;
-
-        if (newType != TileType.BARRICADE) {
-            this.playerPlaced = false;
-        }
-        if (newType != TileType.ROAD) {
-            this.bridge = false;
-        }
+        playerPlaced = (newType == TileType.BARRICADE);
+        bridge = (newType == TileType.ROAD && bridge);
     }
+
 
     public boolean isPlayerPlaced() { return playerPlaced; }
     public void setPlayerPlaced(boolean placed) { this.playerPlaced = placed; }
@@ -40,10 +34,6 @@ public class Tile {
 
     public char getSymbol() {
         return type.getSymbol();
-    }
-
-    public boolean isWalkable() {
-        return type == TileType.ROAD || type == TileType.SAFE_ZONE || bridge;
     }
 
     @Override

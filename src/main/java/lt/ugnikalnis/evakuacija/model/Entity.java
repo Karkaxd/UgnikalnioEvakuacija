@@ -2,7 +2,7 @@
 
 
     public abstract class Entity {
-        protected Position position; // bendras atributas visiems objektams su vieta
+        protected Position position;
 
         public Entity(Position position) {
             this.position = position;
@@ -15,8 +15,6 @@
         public void setPosition(Position position) {
             this.position = position;
         }
-
-        // Abstrakcija – abstrakti klase apibrezia bendra elgesi visiems zaidimo objektams
 
         public abstract void update();
     }
