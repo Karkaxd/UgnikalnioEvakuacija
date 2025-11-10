@@ -14,13 +14,8 @@ import lt.ugnikalnis.evakuacija.model.*;
 import lt.ugnikalnis.evakuacija.MapBuilder;
 import lt.ugnikalnis.evakuacija.PathFinder;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-
-
-//SRP principas – si klase atsakinga tik už saveika tarp modelio ir vaizdo
-//Naudoja PlayerActionHandler, Lava ir MapBuilder bendram žaidimo valdymui.
+import java.util.*;
+import java.util.function.Predicate;
 
 public class MainController {
 
@@ -67,22 +62,18 @@ public class MainController {
     }
 
     private void moveCitizens() {
-        List<Position> safeZones = allSafeZones();
+        List<Position> safeZones = findTilesOfType(TileType.SAFE_ZONE);
         if (safeZones.isEmpty()) return;
-
-        List<Citizen> movable = entities.stream()
-                .filter(e -> e instanceof Citizen c && c.isAlive())
-                .map(e -> (Citizen) e)
+        getCitizens(Citizen::isAlive).stream()
                 .sorted(Comparator.comparingInt(Citizen::getSpeed).reversed())
-                .toList();
-
-        for (Citizen c : movable) moveCitizen(c, safeZones);
+                .forEach(c -> moveCitizen(c, safeZones));
     }
 
     private void moveCitizen(Citizen citizen, List<Position> safeZones) {
         Position target = nearestSafeZone(citizen.getPosition(), safeZones);
         List<Position> path = PathFinder.findPath(map, citizen.getPosition(), target);
-        if (path.size() >= 2) {
+
+        if (path.size() > 1) {
             int steps = Math.min(citizen.getSpeed(), path.size() - 1);
             citizen.move(path.get(steps).x(), path.get(steps).y());
         }
@@ -94,35 +85,20 @@ public class MainController {
     }
 
     private void resolveDeaths() {
-        for (Entity e : entities)
-            if (e instanceof Citizen c && c.isAlive() &&
-                    map.get(c.getPosition().x(), c.getPosition().y()).getType() == TileType.LAVA)
-                c.die();
-    }
-
-    private Position nearestSafeZone(Position from, List<Position> zones) {
-        return zones.stream().min(Comparator.comparingInt(from::manhattanDistance)).orElse(from);
-    }
-
-    private List<Position> allSafeZones() {
-        List<Position> list = new ArrayList<>();
-        for (int y = 0; y < map.getHeight(); y++)
-            for (int x = 0; x < map.getWidth(); x++)
-                if (map.get(x, y).getType() == TileType.SAFE_ZONE)
-                    list.add(new Position(x, y));
-        return list;
+        getCitizens(Citizen::isAlive).stream()
+                .filter(c -> map.get(c.getPosition().x(), c.getPosition().y()).getType() == TileType.LAVA)
+                .forEach(Citizen::die);
     }
 
     private void redraw() {
         mapGrid.getChildren().clear();
-        for (int y = 0; y < map.getHeight(); y++)
-            for (int x = 0; x < map.getWidth(); x++)
-                mapGrid.add(createCell(x, y), x, y);
+        forEachTile((x, y) -> mapGrid.add(createCell(x, y), x, y));
     }
 
     private StackPane createCell(int x, int y) {
         StackPane cell = new StackPane();
         cell.setPrefSize(TILE_SIZE, TILE_SIZE);
+
         Rectangle bg = new Rectangle(TILE_SIZE, TILE_SIZE);
         bg.setFill(tileColor(map.get(x, y).getType()));
         bg.setStroke(Color.BLACK);
@@ -150,19 +126,13 @@ public class MainController {
         };
     }
 
-    private Citizen citizenAt(int x, int y) {
-        return entities.stream()
-                .filter(e -> e instanceof Citizen c && c.isAlive()
-                        && c.getPosition().x() == x && c.getPosition().y() == y)
-                .map(e -> (Citizen) e)
-                .findFirst().orElse(null);
-    }
-
     private void onCellClicked(int x, int y) {
         Tile tile = map.get(x, y);
         actionHandler.handleClick(tile, x, y);
+
         remainingBarricades = actionHandler.getRemainingBarricades();
         remainingBridges = actionHandler.getRemainingBridges();
+
         redraw();
         updateStatus();
     }
@@ -171,37 +141,85 @@ public class MainController {
         long saved = countCitizens(Citizen::isSaved);
         long dead = countCitizens(Citizen::isDead);
         long alive = countCitizens(Citizen::isAlive);
-        lblStatus.setText(String.format("Isgelbėti: %d | zuvo: %d | Liko: %d | Barikados: %d | Tiltai: %d",
+
+        lblStatus.setText(String.format(
+                "Isgelbėti: %d | Zuvo: %d | Liko: %d | Barikados: %d | Tiltai: %d",
                 saved, dead, alive, remainingBarricades, remainingBridges));
 
-        if (alive == 0) {
-            btnNextStep.setDisable(true);
-
-            String result = (saved == 0 && dead > 0)  ? "Visi gyventojai zuvo." : (saved > 0 && dead == 0) ? "Visi gyventojai issigelbejo" : "zaidimas baigtas.";
-
-            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
-            alert.setTitle("zaidimo pabaiga");
-            alert.setHeaderText(result);
-            alert.setContentText(String.format("Isgelbeti: %d\nzuvo: %d\nTiltai: %d\nBarikados: %d",
-                    saved, dead, remainingBridges, remainingBarricades));
-            alert.showAndWait();
-        }
+        if (alive == 0) endGame(saved, dead);
     }
-    private long countCitizens(java.util.function.Predicate<Citizen> filter) {
-        return entities.stream().filter(e -> e instanceof Citizen c && filter.test(c)).count();
+
+    private void endGame(long saved, long dead) {
+        btnNextStep.setDisable(true);
+        String result = (saved == 0 && dead > 0) ? "Visi gyventojai žuvo."
+                : (saved > 0 && dead == 0) ? "Visi gyventojai išsigelbėjo."
+                : "Žaidimas baigtas.";
+
+        javafx.scene.control.Alert alert =
+                new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
+        alert.setTitle("Žaidimo pabaiga");
+        alert.setHeaderText(result);
+        alert.setContentText(String.format(
+                "Išgelbėti: %d\nŽuvo: %d\nTiltai: %d\nBarikados: %d",
+                saved, dead, remainingBridges, remainingBarricades));
+        alert.showAndWait();
     }
-    private void spawnCitizens() {
+
+    private long countCitizens(Predicate<Citizen> filter) {
+        return getCitizens(filter).size();
+    }
+
+    private List<Citizen> getCitizens(Predicate<Citizen> filter) {
+        return entities.stream()
+                .filter(e -> e instanceof Citizen c && filter.test(c))
+                .map(e -> (Citizen) e)
+                .toList();
+    }
+
+    private List<Position> findTilesOfType(TileType type) {
+        List<Position> list = new ArrayList<>();
+        forEachTile((x, y) -> {
+            if (map.get(x, y).getType() == type)
+                list.add(new Position(x, y));
+        });
+        return list;
+    }
+
+    private void forEachTile(TileConsumer action) {
         for (int y = 0; y < map.getHeight(); y++)
             for (int x = 0; x < map.getWidth(); x++)
-                if (map.get(x, y).getType() == TileType.HOUSE) {
-                    int speed = Math.random() < 0.5 ? 1 : 2;
-                    String type = speed == 1 ? "Letas" : "Greitas";
-                    entities.add(new Citizen(new Position(x, y), speed, type));
-                }
+                action.accept(x, y);
     }
+
+    private Citizen citizenAt(int x, int y) {
+        return getCitizens(c -> c.isAlive()
+                && c.getPosition().x() == x
+                && c.getPosition().y() == y)
+                .stream().findFirst().orElse(null);
+    }
+
+    private Position nearestSafeZone(Position from, List<Position> zones) {
+        return zones.stream().min(Comparator.comparingInt(from::manhattanDistance)).orElse(from);
+    }
+
+    private void spawnCitizens() {
+        forEachTile((x, y) -> {
+            if (map.get(x, y).getType() == TileType.HOUSE) {
+                int speed = Math.random() < 0.5 ? 1 : 2;
+                String type = speed == 1 ? "Lėtas" : "Greitas";
+                entities.add(new Citizen(new Position(x, y), speed, type));
+            }
+        });
+    }
+
     private void restartGame() {
         entities.clear();
         setupGame();
         btnNextStep.setDisable(false);
+    }
+
+    @FunctionalInterface
+    private interface TileConsumer {
+        void accept(int x, int y);
     }
 }

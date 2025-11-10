@@ -14,9 +14,8 @@ public class GameLogicTest {
     @Test
     void citizenDiesWhenSteppingOnLava() {
         MapGrid map = new MapGrid(5, 5);
-        Lava lava = new Lava(map);
         map.changeType(2, 2, TileType.LAVA);
-        Citizen c = new Citizen(new Position(2, 2), 1, "Lėtas");
+        Citizen c = new Citizen(new Position(2, 2), 1, "Letas");
 
         if (map.get(c.getPosition().x(), c.getPosition().y()).getType() == TileType.LAVA)
             c.die();
@@ -50,8 +49,8 @@ public class GameLogicTest {
         map.changeType(2, 2, TileType.LAVA);
         lava.addInitialSource(new Position(2, 2));
         lava.spreadStep();
-        assertEquals(TileType.LAVA, map.get(2, 3).getType()); // plinta į kelią
-        assertNotEquals(TileType.SAFE_ZONE, map.get(2, 2).getType()); // neperrašo saugios zonos
+        assertEquals(TileType.LAVA, map.get(2, 3).getType());
+        assertNotEquals(TileType.SAFE_ZONE, map.get(2, 2).getType());
     }
 
     //Testas tikrina A* algoritmo veikimą. Patikrina, ar PathFinder randa kelią nuo pradžios iki tikslo,
@@ -62,9 +61,9 @@ public class GameLogicTest {
         Position goal = new Position(4, 4);
         List<Position> path = PathFinder.findPath(map, start, goal);
 
-        assertFalse(path.isEmpty()); // kelias rastas
-        assertEquals(start, path.get(0)); // prasideda nuo starto
-        assertEquals(goal, path.get(path.size() - 1)); // baigiasi ties tikslu
+        assertFalse(path.isEmpty());
+        assertEquals(start, path.getFirst());
+        assertEquals(goal, path.getLast());
     }
 
     // Testas tikrina, ar MapBuilder tinkamai sugeneruoja lavos šaltinius ir kitus elementus (namus, saugias zonas, barikadas).
@@ -78,6 +77,6 @@ public class GameLogicTest {
         builder.setupMap(2, 2, 3, 2, 3, 3, 5);
 
         // bent vienas lava turi buti
-        assertTrue(lava.getInitialSources().size() >= 1);
+        assertFalse(lava.getInitialSources().isEmpty());
     }
 }

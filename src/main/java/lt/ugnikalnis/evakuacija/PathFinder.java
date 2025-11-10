@@ -1,59 +1,45 @@
 package lt.ugnikalnis.evakuacija;
 
 import lt.ugnikalnis.evakuacija.model.*;
-
 import java.util.*;
 
-// Naudoja A* algoritma trumpiausiam keliui rasti (heuristika – Manheteno atstumas)
 public class PathFinder {
 
     public static List<Position> findPath(MapGrid map, Position start, Position goal) {
+        var open = new PriorityQueue<Node>(Comparator.comparingInt(n -> n.f));
+        var cameFrom = new HashMap<Position, Position>();
+        var g = new HashMap<Position, Integer>();
 
-        PriorityQueue<Node> openSet = new PriorityQueue<>(Comparator.comparingInt(n -> n.f));
-        Map<Position, Position> cameFrom = new HashMap<>();
-        Map<Position, Integer> gCost = new HashMap<>();
+        g.put(start, 0);
+        open.add(new Node(start, 0, heuristic(start, goal)));
 
-        gCost.put(start, 0);
-        openSet.add(new Node(start, 0, heuristic(start, goal)));
+        while (!open.isEmpty()) {
+            var current = open.poll();
+            if (current.position.equals(goal))
+                return buildPath(cameFrom, current.position);
 
-        while (!openSet.isEmpty()) {
-            Node current = openSet.poll();
+            for (var next : current.position.neighbors4()) {
+                if (!map.isInsideBounds(next.x(), next.y())) continue;
+                if (!map.get(next.x(), next.y()).getType().isWalkable()) continue;
 
-            if (current.position.equals(goal)) {
-                return reconstructPath(cameFrom, current.position);
-            }
-
-            for (Position neighbor : current.position.neighbors4()) {
-                if (!map.isInsideBounds(neighbor.x(), neighbor.y())) continue;
-
-                TileType tileType = map.get(neighbor.x(), neighbor.y()).getType();
-                if (!tileType.isWalkable()) continue; // negalima eiti per kliūtis
-
-                int newG = gCost.get(current.position) + 1;
-
-                if (newG < gCost.getOrDefault(neighbor, Integer.MAX_VALUE)) {
-                    cameFrom.put(neighbor, current.position);
-                    gCost.put(neighbor, newG);
-                    int f = newG + heuristic(neighbor, goal);
-                    openSet.add(new Node(neighbor, newG, f));
+                int newG = g.get(current.position) + 1;
+                if (newG < g.getOrDefault(next, Integer.MAX_VALUE)) {
+                    cameFrom.put(next, current.position);
+                    g.put(next, newG);
+                    open.add(new Node(next, newG, newG + heuristic(next, goal)));
                 }
             }
         }
-
-        return Collections.emptyList();
+        return List.of();
     }
 
     private static int heuristic(Position a, Position b) {
         return a.manhattanDistance(b);
     }
 
-    private static List<Position> reconstructPath(Map<Position, Position> cameFrom, Position current) {
-        List<Position> path = new ArrayList<>();
-        path.add(current);
-        while (cameFrom.containsKey(current)) {
-            current = cameFrom.get(current);
-            path.add(current);
-        }
+    private static List<Position> buildPath(Map<Position, Position> cameFrom, Position current) {
+        var path = new ArrayList<Position>();
+        for (; current != null; current = cameFrom.get(current)) path.add(current);
         Collections.reverse(path);
         return path;
     }
