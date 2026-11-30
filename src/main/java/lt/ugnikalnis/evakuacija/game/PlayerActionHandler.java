@@ -1,7 +1,10 @@
 package lt.ugnikalnis.evakuacija.game;
 
 import javafx.scene.control.Alert;
-import lt.ugnikalnis.evakuacija.model.*;
+import lt.ugnikalnis.evakuacija.model.MapGrid;
+import lt.ugnikalnis.evakuacija.model.Position;
+import lt.ugnikalnis.evakuacija.model.Tile;
+import lt.ugnikalnis.evakuacija.model.TileType;
 
 
 
@@ -21,16 +24,12 @@ public class PlayerActionHandler {
     }
 
     public void handleClick(Tile tile, int x, int y) {
-        TileType type = tile.getType();
-
-        if (type == TileType.HOUSE || type == TileType.SAFE_ZONE) return;
-
-        if (type == TileType.LAVA) {
-            buildBridgeIfPossible(tile, x, y);
-        } else if (type.isWalkable() && type == TileType.ROAD) {
-            placeBarricadeIfPossible(tile, x, y);
-        } else if (type == TileType.BARRICADE) {
-            removePlayerBarricade(tile, x, y);
+        switch (tile.getType()) {
+            case LAVA -> buildBridgeIfPossible(tile, x, y);
+            case ROAD -> placeBarricadeIfPossible(tile, x, y);
+            case BARRICADE -> removePlayerBarricade(tile, x, y);
+            case HOUSE, SAFE_ZONE -> {
+            }
         }
     }
 
