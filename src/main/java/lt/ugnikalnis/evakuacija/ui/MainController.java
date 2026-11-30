@@ -34,6 +34,7 @@ public class MainController {
     private final List<Entity> entities = new ArrayList<>();
     private int remainingBarricades = INITIAL_BARRICADES;
     private int remainingBridges = INITIAL_BRIDGES;
+    private final Map<Position, Citizen> citizensByPosition = new HashMap<>();
 
     @FXML
     public void initialize() {
@@ -90,10 +91,18 @@ public class MainController {
                 .forEach(Citizen::die);
     }
 
-    private void redraw() {
-        mapGrid.getChildren().clear();
-        forEachTile((x, y) -> mapGrid.add(createCell(x, y), x, y));
-    }
+  private void redraw() {
+      citizensByPosition.clear();
+  
+      for (Entity entity : entities) {
+          if (entity instanceof Citizen citizen && citizen.isAlive()) {
+              citizensByPosition.putIfAbsent(citizen.getPosition(), citizen);
+          }
+      }
+  
+      mapGrid.getChildren().clear();
+      forEachTile((x, y) -> mapGrid.add(createCell(x, y), x, y));
+  }
 
     private StackPane createCell(int x, int y) {
         StackPane cell = new StackPane();
@@ -138,14 +147,22 @@ public class MainController {
     }
 
     private void updateStatus() {
-        long saved = countCitizens(Citizen::isSaved);
-        long dead = countCitizens(Citizen::isDead);
-        long alive = countCitizens(Citizen::isAlive);
-
+        long saved = 0;
+        long dead = 0;
+        long alive = 0;
+    
+        for (Entity entity : entities) {
+            if (entity instanceof Citizen citizen) {
+                if (citizen.isSaved()) saved++;
+                if (citizen.isDead()) dead++;
+                if (citizen.isAlive()) alive++;
+            }
+        }
+    
         lblStatus.setText(String.format(
-                "Isgelbėti: %d | Zuvo: %d | Liko: %d | Barikados: %d | Tiltai: %d",
+                "Isgelbėti: %d | Žuvo: %d | Liko: %d | Barikados: %d | Tiltai: %d",
                 saved, dead, alive, remainingBarricades, remainingBridges));
-
+    
         if (alive == 0) endGame(saved, dead);
     }
 
@@ -163,10 +180,6 @@ public class MainController {
                 "Išgelbėti: %d\nŽuvo: %d\nTiltai: %d\nBarikados: %d",
                 saved, dead, remainingBridges, remainingBarricades));
         alert.showAndWait();
-    }
-
-    private long countCitizens(Predicate<Citizen> filter) {
-        return getCitizens(filter).size();
     }
 
     private List<Citizen> getCitizens(Predicate<Citizen> filter) {
@@ -192,10 +205,7 @@ public class MainController {
     }
 
     private Citizen citizenAt(int x, int y) {
-        return getCitizens(c -> c.isAlive()
-                && c.getPosition().x() == x
-                && c.getPosition().y() == y)
-                .stream().findFirst().orElse(null);
+        return citizensByPosition.get(new Position(x, y));
     }
 
     private Position nearestSafeZone(Position from, List<Position> zones) {
